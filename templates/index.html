@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard - Phishing Detector</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0a0e1a;
+            color: #e0e6f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container { width: 100%; max-width: 700px; }
+
+        .header { text-align: center; margin-bottom: 40px; }
+        .header h1 { font-size: 2.8rem; font-weight: 700; color: #00d4ff; letter-spacing: 2px; }
+        .header h1 span { color: #ff4d6d; }
+        .header p { color: #7a8ba0; margin-top: 8px; font-size: 1rem; }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: #111827;
+            border: 1px solid #1e2d40;
+            border-radius: 10px;
+            color: #7a8ba0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: #00d4ff;
+            color: #0a0e1a;
+            border-color: #00d4ff;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .card {
+            background: #111827;
+            border: 1px solid #1e2d40;
+            border-radius: 16px;
+            padding: 36px;
+            margin-bottom: 24px;
+        }
+
+        .input-group { display: flex; gap: 12px; margin-bottom: 16px; }
+
+        input[type="text"], textarea {
+            flex: 1;
+            padding: 14px 18px;
+            background: #0a0e1a;
+            border: 1px solid #1e2d40;
+            border-radius: 10px;
+            color: #e0e6f0;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border 0.3s;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        textarea {
+            width: 100%;
+            height: 180px;
+            resize: vertical;
+            margin-bottom: 12px;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus { border-color: #00d4ff; }
+
+        .scan-email-btn {
+            width: 100%;
+            padding: 14px;
+            background: #00d4ff;
+            color: #0a0e1a;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .scan-email-btn:hover { background: #00b8d9; }
+        .scan-email-btn:disabled { background: #1e2d40; color: #7a8ba0; cursor: not-allowed; }
+
+        button {
+            padding: 14px 28px;
+            background: #00d4ff;
+            color: #0a0e1a;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.3s;
+            white-space: nowrap;
+        }
+        button:hover { background: #00b8d9; }
+        button:disabled { background: #1e2d40; color: #7a8ba0; cursor: not-allowed; }
+
+        .section-label {
+            color: #7a8ba0;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .example-btn {
+            padding: 6px 14px;
+            background: #1e2d40;
+            color: #7a8ba0;
+            border: none;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .example-btn:hover { background: #2a3d54; color: #e0e6f0; }
+
+        .loading { text-align: center; color: #7a8ba0; padding: 20px; display: none; }
+
+        .result-box {
+            display: none;
+            margin-top: 24px;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-box.safe     { background: #0a1a0e; border-color: #00ff88; }
+        .result-box.caution  { background: #1a160a; border-color: #ffaa00; }
+        .result-box.warning  { background: #1a120a; border-color: #ff7700; }
+        .result-box.danger   { background: #1a0a0e; border-color: #ff4d6d; }
+
+        .result-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .result-icon { font-size: 2rem; }
+        .result-title { font-size: 1.4rem; font-weight: 700; }
+
+        .safe    .result-title { color: #00ff88; }
+        .caution .result-title { color: #ffaa00; }
+        .warning .result-title { color: #ff7700; }
+        .danger  .result-title { color: #ff4d6d; }
+
+        .result-url {
+            font-size: 0.85rem;
+            color: #7a8ba0;
+            word-break: break-all;
+            margin-bottom: 16px;
+            padding: 10px;
+            background: #0a0e1a;
+            border-radius: 8px;
+        }
+
+        .red-flags { margin-top: 16px; }
+        .red-flags-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #7a8ba0;
+            margin-bottom: 8px;
+        }
+        .flag-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #0a0e1a;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+            color: #ff7700;
+        }
+        .flag-item::before { content: '⚠️'; }
+
+        .no-flags {
+            padding: 8px 12px;
+            background: #0a0e1a;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #00ff88;
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            padding: 10px 14px;
+            background: #0a0e1a;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #7a8ba0;
+        }
+        .score-value { font-weight: 700; color: #e0e6f0; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 24px;
+        }
+        .stat {
+            background: #111827;
+            border: 1px solid #1e2d40;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-value { font-size: 1.6rem; font-weight: 700; color: #00d4ff; }
+        .stat-label { font-size: 0.75rem; color: #7a8ba0; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Phish<span>Guard</span></h1>
+            <p>AI-powered phishing detection • URLs & Emails</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('url')">🔗 URL Scanner</button>
+            <button class="tab-btn" onclick="switchTab('email')">📧 Email Scanner</button>
+        </div>
+
+        <!-- URL Tab -->
+        <div id="tab-url" class="tab-content active">
+            <div class="card">
+                <div class="section-label">Enter URL to analyze</div>
+                <div class="input-group">
+                    <input type="text" id="urlInput" placeholder="https://example.com/login" />
+                    <button id="scanBtn" onclick="scanURL()">Scan</button>
+                </div>
+
+                <div class="section-label">Try an example</div>
+                <div class="examples">
+                    <button class="example-btn" onclick="setExample('https://www.google.com')">google.com ✅</button>
+                    <button class="example-btn" onclick="setExample('https://github.com')">github.com ✅</button>
+                    <button class="example-btn" onclick="setExample('http://login.verify-account-secure.com/banking/update')">Fake banking 🚨</button>
+                    <button class="example-btn" onclick="setExample('http://paypa1.com/signin/confirm?update=true')">PayPal phish 🚨</button>
+                    <button class="example-btn" onclick="setExample('http://192.168.1.1/login/verify')">IP phish 🚨</button>
+                </div>
+
+                <div class="loading" id="url-loading">🔍 Analyzing URL...</div>
+
+                <div class="result-box" id="url-resultBox">
+                    <div class="result-header">
+                        <div class="result-icon" id="url-resultIcon"></div>
+                        <div class="result-title" id="url-resultTitle"></div>
+                    </div>
+                    <div class="result-url" id="url-resultUrl"></div>
+                    <div class="red-flags">
+                        <div class="red-flags-title">Risk Factors Detected</div>
+                        <div id="url-redFlagsList"></div>
+                    </div>
+                    <div class="score-row">
+                        <span>ML Phishing Score</span>
+                        <span class="score-value" id="url-scoreValue"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Email Tab -->
+        <div id="tab-email" class="tab-content">
+            <div class="card">
+                <div class="section-label">Paste email content to analyze</div>
+                <textarea id="emailInput" placeholder="Paste the full email text here including subject, sender, and body..."></textarea>
+
+                <div class="section-label">Try an example</div>
+                <div class="examples">
+                    <button class="example-btn" onclick="setEmailExample('phishing')">Phishing email 🚨</button>
+                    <button class="example-btn" onclick="setEmailExample('safe')">Normal email ✅</button>
+                </div>
+
+                <button class="scan-email-btn" id="emailScanBtn" onclick="scanEmail()">Scan Email</button>
+
+                <div class="loading" id="email-loading">🔍 Analyzing email...</div>
+
+                <div class="result-box" id="email-resultBox">
+                    <div class="result-header">
+                        <div class="result-icon" id="email-resultIcon"></div>
+                        <div class="result-title" id="email-resultTitle"></div>
+                    </div>
+                    <div class="red-flags">
+                        <div class="red-flags-title">Risk Factors Detected</div>
+                        <div id="email-redFlagsList"></div>
+                    </div>
+                    <div class="score-row">
+                        <span>Risk Score</span>
+                        <span class="score-value" id="email-scoreValue"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-value">96.94%</div>
+                <div class="stat-label">Model Accuracy</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">87</div>
+                <div class="stat-label">Features Analyzed</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">11,430</div>
+                <div class="stat-label">URLs Trained On</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const icons = { safe: '✅', caution: '⚠️', warning: '🟠', danger: '🚨' };
+
+        const phishingEmail = `From: security-alert@gmail.com
+Subject: URGENT: Your account will be suspended
+
+Dear Customer,
+
+We have detected unusual activity on your account. You must verify your identity immediately or your account will be suspended within 24 hours.
+
+Click here to verify: http://login.verify-secure-account.com/confirm?update=true
+
+Please provide your password, credit card number and date of birth to confirm your identity.
+
+Act now to avoid legal action.
+
+Security Team`;
+
+        const safeEmail = `From: john.doe@company.com
+Subject: Team meeting tomorrow
+
+Hi Sarah,
+
+Just a reminder that we have our weekly team meeting tomorrow at 10am in the conference room.
+
+Please review the agenda I sent last week and come prepared with your project updates.
+
+See you then,
+John`;
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function setExample(url) {
+            document.getElementById('urlInput').value = url;
+        }
+
+        function setEmailExample(type) {
+            document.getElementById('emailInput').value = type === 'phishing' ? phishingEmail : safeEmail;
+        }
+
+        async function scanURL() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) return;
+
+            const btn = document.getElementById('scanBtn');
+            const loading = document.getElementById('url-loading');
+            const resultBox = document.getElementById('url-resultBox');
+
+            btn.disabled = true;
+            loading.style.display = 'block';
+            resultBox.style.display = 'none';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const data = await response.json();
+                if (data.error) { alert('Error: ' + data.error); return; }
+
+                resultBox.className = 'result-box ' + data.result;
+                document.getElementById('url-resultIcon').textContent = icons[data.result];
+                document.getElementById('url-resultTitle').textContent = data.label;
+                document.getElementById('url-resultUrl').textContent = data.url;
+                document.getElementById('url-scoreValue').textContent = data.phish_score + '%';
+
+                const flagsList = document.getElementById('url-redFlagsList');
+                flagsList.innerHTML = data.red_flags.length === 0
+                    ? '<div class="no-flags">✅ No suspicious patterns found in URL structure</div>'
+                    : data.red_flags.map(f => `<div class="flag-item">${f}</div>`).join('');
+
+                resultBox.style.display = 'block';
+            } catch (err) {
+                alert('Something went wrong.');
+            } finally {
+                btn.disabled = false;
+                loading.style.display = 'none';
+            }
+        }
+
+        async function scanEmail() {
+            const email = document.getElementById('emailInput').value.trim();
+            if (!email) return;
+
+            const btn = document.getElementById('emailScanBtn');
+            const loading = document.getElementById('email-loading');
+            const resultBox = document.getElementById('email-resultBox');
+
+            btn.disabled = true;
+            loading.style.display = 'block';
+            resultBox.style.display = 'none';
+
+            try {
+                const response = await fetch('/analyze_email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const data = await response.json();
+                if (data.error) { alert('Error: ' + data.error); return; }
+
+                resultBox.className = 'result-box ' + data.result;
+                document.getElementById('email-resultIcon').textContent = icons[data.result];
+                document.getElementById('email-resultTitle').textContent = data.label;
+                document.getElementById('email-scoreValue').textContent = data.score + '/100';
+
+                const flagsList = document.getElementById('email-redFlagsList');
+                flagsList.innerHTML = data.red_flags.length === 0
+                    ? '<div class="no-flags">✅ No suspicious patterns found in email</div>'
+                    : data.red_flags.map(f => `<div class="flag-item">${f}</div>`).join('');
+
+                resultBox.style.display = 'block';
+            } catch (err) {
+                alert('Something went wrong.');
+            } finally {
+                btn.disabled = false;
+                loading.style.display = 'none';
+            }
+        }
+
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') scanURL();
+        });
+    </script>
+</body>
+</html>
